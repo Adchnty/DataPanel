@@ -1180,7 +1180,9 @@
                     date: lastQuizDate,
                     type: `گروه‌بندی ${i}`,
                     groups: JSON.parse(JSON.stringify(groups)),
-                    leaders: JSON.parse(JSON.stringify(leaders))
+                    leaders: JSON.parse(JSON.stringify(leaders)),
+                    // Snapshot کوییزهای همین مرحله برای نمایش نمرات هر دانش‌آموز
+                    quizzes: JSON.parse(JSON.stringify(quizzesForGrouping))
                 });
             }
 
@@ -1210,100 +1212,139 @@
             );
         }
 
+        // اطلاعات جزئیات کوییزها برای دکمه‌های هر دانش‌آموز در گروه‌بندی
+        window.groupingQuizDetails = [];
+
+        function escapeGroupingHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
+        function buildGroupingQuizButton(fullName, quizzes, keyPrefix) {
+            const index = window.groupingQuizDetails.length;
+            window.groupingQuizDetails.push({ fullName, quizzes: Array.isArray(quizzes) ? quizzes : [] });
+            return `<div style="margin-top:5px;">
+                <button class="btn-sm btn-sm-primary" type="button" onclick="toggleGroupingQuizDetails(${index}, this)">کوییزها</button>
+                <div class="grouping-quiz-details" style="display:none; margin-top:7px; padding:9px 11px; border:1px solid var(--border); border-radius:10px; background:var(--surface); font-size:12px;"></div>
+            </div>`;
+        }
+
+        function toggleGroupingQuizDetails(index, button) {
+            const item = window.groupingQuizDetails[index];
+            const panel = button?.nextElementSibling;
+            if (!item || !panel) return;
+            if (panel.style.display === 'block') {
+                panel.style.display = 'none';
+                button.innerText = 'کوییزها';
+                return;
+            }
+            let html = '';
+            if (!item.quizzes.length) {
+                html = '<div style="color:var(--text-muted);">اطلاعات کوییزهای این مرحله در دسترس نیست.</div>';
+            } else {
+                item.quizzes.forEach((quiz, quizIndex) => {
+                    const record = (quiz.records || []).find(r => r.studentId === item.fullName);
+                    let scoreText = 'ثبت نشده';
+                    if (record && record.status === 'غایب') scoreText = 'غایب';
+                    else if (record && record.score !== null && record.score !== '') scoreText = `${escapeGroupingHtml(record.score)} از ${escapeGroupingHtml(quiz.maxScore)}`;
+                    html += `<div style="display:flex; justify-content:space-between; gap:8px; padding:5px 0; ${quizIndex ? 'border-top:1px solid var(--border);' : ''}">
+                        <span>${escapeGroupingHtml(quiz.title || `کوییز ${quizIndex + 1}`)}${quiz.date ? ` <span style="color:var(--text-muted);">(${escapeGroupingHtml(quiz.date)})</span>` : ''}</span>
+                        <strong>${scoreText}</strong>
+                    </div>`;
+                });
+            }
+            panel.innerHTML = html;
+            panel.style.display = 'block';
+            button.innerText = 'بستن کوییزها';
+        }
+
         function renderGrouping() {
             const container = document.getElementById('grouping-content');
             if (!container) return;
+            window.groupingQuizDetails = [];
 
             let html = '';
             const groupNames = Object.keys(db.groups || {}).sort((a, b) => {
                 const toNumber = name => [...name].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
                 return toNumber(a) - toNumber(b);
             });
+            const latestRecord = (db.groupHistory || []).length ? db.groupHistory[db.groupHistory.length - 1] : null;
+            const currentStageQuizzes = Array.isArray(latestRecord?.quizzes) ? latestRecord.quizzes : [];
 
             groupNames.forEach(groupName => {
                 const members = db.groups[groupName] || [];
                 const leader = (db.leaders && db.leaders[groupName]) ? db.leaders[groupName] : '';
-
                 html += `<div class="group-section">
                     <div class="group-header">گروه ${groupName}</div>
-                    <div style="display:flex; flex-direction:column; gap:5px;">`;
-
-                if (members.length === 0) {
+                    <div style="display:flex; flex-direction:column; gap:8px;">`;
+                if (!members.length) {
                     html += `<p style="color: var(--text-muted); font-size: 13px;">اعضایی ثبت نشده.</p>`;
                 } else {
-                    // فقط ترتیب نمایش داخل همین گروه الفبایی می‌شود؛ عضویت گروه‌ها تغییر نمی‌کند.
                     sortMembersByFamilyName(members).forEach(member => {
                         const isLeader = member.name === leader;
-                        html += `<div class="group-member">
-                            <span>${member.name}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''}</span>
-                            <span style="color: var(--text-muted); font-size: 12px;">میانگین: ${member.avg} از ۵</span>
+                        html += `<div class="group-member" style="align-items:flex-start;">
+                            <div style="flex:1; min-width:0;">
+                                <div>${escapeGroupingHtml(member.name)}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''}</div>
+                                ${buildGroupingQuizButton(member.name, currentStageQuizzes, 'current')}
+                            </div>
+                            <span style="color: var(--text-muted); font-size: 12px; white-space:nowrap;">میانگین: ${escapeGroupingHtml(member.avg)} از ۵</span>
                         </div>`;
                     });
                 }
                 html += `</div></div>`;
             });
 
-            html += `<div class="group-section">
-                <div class="group-header">تاریخچه گروه‌بندی</div>
-                <div style="display:flex; flex-direction:column; gap:10px;">`;
-
+            html += `<div class="group-section"><div class="group-header">تاریخچه گروه‌بندی</div><div style="display:flex; flex-direction:column; gap:10px;">`;
             if (!db.groupHistory || db.groupHistory.length === 0) {
                 html += `<p style="color: var(--text-muted); font-size: 13px;">هنوز تاریخچه‌ای ثبت نشده.</p>`;
             } else {
                 db.groupHistory.slice().reverse().forEach((record, reverseIndex) => {
                     const actualIndex = db.groupHistory.length - 1 - reverseIndex;
                     html += `<div class="session-row" style="flex-direction:column; align-items:flex-start; gap:5px;">
-                        <span style="font-size:13px; color:var(--text-muted);">تاریخ کوییز: ${record.date || 'نامشخص'}</span>
-                        <span style="font-weight:bold;">${record.type || 'گروه‌بندی'}</span>
+                        <span style="font-size:13px; color:var(--text-muted);">تاریخ کوییز: ${escapeGroupingHtml(record.date || 'نامشخص')}</span>
+                        <span style="font-weight:bold;">${escapeGroupingHtml(record.type || 'گروه‌بندی')}</span>
                         <button class="btn-sm btn-sm-primary" onclick="showGroupingHistoryDetails(${actualIndex})">مشاهده جزئیات</button>
                     </div>`;
                 });
             }
             html += `</div></div>`;
-
             container.innerHTML = html;
         }
 
         function showGroupingHistoryDetails(index) {
             const record = db.groupHistory[index];
             if (!record) return;
-
+            window.groupingQuizDetails = [];
             document.getElementById('ghd-title').innerText = `جزئیات ${record.type || 'گروه‌بندی'} - تاریخ کوییز: ${record.date || 'نامشخص'}`;
-
             let html = '';
             const groupNames = Object.keys(record.groups || {}).sort((a, b) => {
                 const toNumber = name => [...name].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
                 return toNumber(a) - toNumber(b);
             });
-
             groupNames.forEach(groupName => {
                 const members = record.groups[groupName] || [];
-                const leader = (record.leaders && record.leaders[groupName])
-                    ? record.leaders[groupName]
-                    : (members[0] ? members[0].name : '');
-
-                html += `<div class="group-section">
-                    <div class="group-header">گروه ${groupName}</div>
-                    <div style="display:flex; flex-direction:column; gap:5px;">`;
-
-                if (members.length === 0) {
+                const leader = (record.leaders && record.leaders[groupName]) ? record.leaders[groupName] : (members[0] ? members[0].name : '');
+                html += `<div class="group-section"><div class="group-header">گروه ${groupName}</div><div style="display:flex; flex-direction:column; gap:8px;">`;
+                if (!members.length) {
                     html += `<p style="color: var(--text-muted); font-size: 13px;">اعضایی ثبت نشده.</p>`;
                 } else {
                     sortMembersByFamilyName(members).forEach(member => {
                         const isLeader = member.name === leader;
-                        html += `<div class="group-member">
-                            <span>${member.name}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''}</span>
-                            <span style="color: var(--text-muted); font-size: 12px;">میانگین: ${member.avg} از ۵</span>
+                        html += `<div class="group-member" style="align-items:flex-start;">
+                            <div style="flex:1; min-width:0;"><div>${escapeGroupingHtml(member.name)}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''}</div>
+                            ${buildGroupingQuizButton(member.name, record.quizzes || [], 'history')}</div>
+                            <span style="color: var(--text-muted); font-size: 12px; white-space:nowrap;">میانگین: ${escapeGroupingHtml(member.avg)} از ۵</span>
                         </div>`;
                     });
                 }
                 html += `</div></div>`;
             });
-
             document.getElementById('ghd-content').innerHTML = html;
             goToPage('grouping-history-details');
         }
 
+        
         // مدیریت دیتابیس
         function downloadBackup() {
             const dataStr = JSON.stringify(db, null, 2);
