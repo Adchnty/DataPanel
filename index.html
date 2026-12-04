@@ -70,14 +70,14 @@
         .form-row { display: flex; gap: 15px; flex-wrap: wrap; }
         .input-group { flex: 1; min-width: 100%; display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
         @media(min-width: 600px) { .input-group { min-width: 150px; margin-bottom: 0; } }
-        
+
         .input-group label { font-size: 13px; color: var(--text-muted); }
         .input-group input, .input-group select { padding: 12px; border-radius: 8px; border: 1px solid var(--border); background-color: var(--bg); color: var(--text); outline: none; font-family: inherit; width: 100%; }
         .input-group input:focus, .input-group select:focus { border-color: var(--primary); }
-        
+
         .date-group { display: flex; gap: 5px; }
         .date-group input { text-align: center; }
-        
+
         .btn-submit { background-color: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; width: 100%; display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
         .btn-submit:hover { opacity: 0.9; }
 
@@ -96,7 +96,7 @@
         /* استایل‌های عمومی لیست‌ها */
         .big-btn { background-color: var(--success); color: white; border: none; padding: 15px 20px; border-radius: 12px; font-size: 16px; font-weight: bold; width: 100%; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 20px; transition: 0.2s; }
         .big-btn:hover { opacity: 0.9; transform: translateY(-2px); }
-        
+
         .session-row { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 8px; margin-bottom: 10px; border: 1px solid var(--border); }
         .session-info h4 { font-size: 15px; margin-bottom: 5px; color: var(--text); }
         .session-info p { font-size: 12px; color: var(--text-muted); }
@@ -115,13 +115,14 @@
         .btn-sm-primary { background-color: var(--primary); }
 
         /* استایل پروفایل دانش‌آموز */
-        .student-profile { text-align: center; margin-bottom: 30px; background: var(--surface); padding: 20px; border-radius: 16px; border: 1px solid var(--border); }
+        .student-profile { text-align: center; margin-bottom: 30px; background: var(--surface); padding: 20px; border-radius: 16px; border
+        : 1px solid var(--border); }
         .student-profile h2 { color: var(--primary); font-size: 24px; margin-bottom: 5px; }
         .student-profile p { color: var(--text-muted); font-size: 14px; }
-        
+
         .profile-section { background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; }
         .profile-section h3 { font-size: 16px; margin-bottom: 15px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-        
+
         /* اسکرول بار زیبا */
         #student-info-content::-webkit-scrollbar { width: 8px; }
         #student-info-content::-webkit-scrollbar-track { background: var(--bg); border-radius: 10px; }
@@ -222,8 +223,7 @@
                 <input type="file" id="file-input" accept=".json" onchange="restoreBackup(event)" style="display: none;">
             </div>
         </div>
-
-        <!-- 1. دانش‌آموزان -->
+                <!-- 1. دانش‌آموزان -->
         <div id="page-students" class="page">
             <div class="page-header">
                 <h2 class="page-title">لیست دانش‌آموزان</h2>
@@ -375,8 +375,7 @@
             </div>
             <div id="qd-details-content"></div>
         </div>
-
-        <!-- 5. انضباطی -->
+                <!-- 5. انضباطی -->
         <div id="page-discipline" class="page">
             <div class="page-header">
                 <h2 class="page-title">مسائل انضباطی (کوییز صفر)</h2>
@@ -459,7 +458,7 @@
         function checkPassword() {
             const input = document.getElementById('password-input').value;
             const errorDiv = document.getElementById('login-error');
-            
+
             if (input === 'Amirdrag1') {
                 document.getElementById('page-login').style.display = 'none';
                 document.getElementById('main-app').style.display = 'block';
@@ -534,16 +533,14 @@
                 });
             });
         }
-
-        // 1. دانش‌آموزان
-        function addStudent() {
+                function addStudent() {
             const name = document.getElementById('student-name').value.trim();
             const family = document.getElementById('student-family').value.trim();
             if (!name || !family) { alert('نام و نام خانوادگی را پر کنید!'); return; }
-            
+
             const fullName = `${name} ${family}`;
             if (db.students.find(s => `${s.name} ${s.family}` === fullName)) { alert('این دانش‌آموز تکراری است!'); return; }
-            
+
             db.students.push({ name, family }); saveDB();
             document.getElementById('student-name').value = ''; document.getElementById('student-family').value = '';
             renderStudents(); updateSelects();
@@ -682,8 +679,7 @@
             document.getElementById('student-info-content').innerHTML = html;
             goToPage('student-info');
         }
-
-        // 2. تکالیف
+                // 2. تکالیف
         let editHwId = null;
         function renderHomeworks() {
             const container = document.getElementById('homework-list-container'); container.innerHTML = '';
@@ -736,7 +732,7 @@
             const title = document.getElementById('nh-title').value.trim();
             const date = getDateString('nh');
             if (!title || !date || Object.keys(nh_selected_statuses).length !== db.students.length) { alert('همه فیلدها را پر کنید!'); return; }
-            
+
             if (editHwId) {
                 const hw = db.homeworks.find(h => h.id === editHwId);
                 if(hw) { hw.title = title; hw.date = date; hw.records = []; for (const [studentId, status] of Object.entries(nh_selected_statuses)) hw.records.push({ studentId, status }); }
@@ -769,8 +765,7 @@
             renderNewHomeworkStudentList(hw.records);
             goToPage('new-homework');
         }
-
-        // 3. حضور و غیاب
+                // 3. حضور و غیاب
         function renderAttendances() {
             const container = document.getElementById('attendance-list-container'); container.innerHTML = '';
             if (db.attendance.length === 0) { container.innerHTML = '<div class="empty-state">خالی</div>'; return; }
@@ -824,8 +819,7 @@
             html += `</tbody></table></div>`;
             document.getElementById('ad-details-content').innerHTML = html; goToPage('attendance-details');
         }
-
-        // 4. کوییزها
+                // 4. کوییزها
         let editQuizId = null;
         function renderQuizzes() {
             const container = document.getElementById('quiz-list-container'); container.innerHTML = '';
@@ -882,7 +876,7 @@
         function saveNewQuiz() {
             const title = document.getElementById('nq-title').value.trim(); const maxScore = document.getElementById('nq-max-score').value; const date = getDateString('nq');
             if (!title || !maxScore || !date) { alert('پر کنید!'); return; }
-            
+
             let records = [];
             let filledCount = 0;
             db.students.forEach(s => {
@@ -932,8 +926,7 @@
             renderNewQuizStudentList(quiz.records);
             goToPage('new-quiz');
         }
-
-        // 5. انضباطی
+                // 5. انضباطی
         function addDiscipline() {
             const studentId = document.getElementById('disc-student').value;
             const date = getDateString('disc');
@@ -1017,8 +1010,7 @@
                 tbody.innerHTML += `<tr><td>${r.studentId}</td><td>${scoreHtml}</td><td>${r.date}</td><td>${actionHtml}</td></tr>`;
             });
         }
-
-        // --- منطق گروه‌بندی خودکار ---
+                // --- منطق گروه‌بندی خودکار ---
         function getGroupLabel(index) {
             // برچسب‌گذاری پویا: A ... Z, AA, AB و ...
             let label = '';
@@ -1093,15 +1085,12 @@
                     const q = sortedQuizzes[currentQuizIndex];
                     const equivalentCount = Number(q.maxScore) === 10 ? 2 : 1;
 
-                    // همان قاعده قبلی حفظ شده: اگر کوییز ۱۰ نمره‌ای به ظرفیت باقی‌مانده نخورد،
-                    // همان کوییز کامل در این نوبت محاسبه می‌شود.
                     quizzesForGrouping.push(q);
                     neededEquivalent -= equivalentCount;
                     lastQuizDate = q.date || '';
                     currentQuizIndex++;
                 }
 
-                // ابتدا میانگین هر دانش‌آموز محاسبه و سپس همه دانش‌آموزان رتبه‌بندی می‌شوند.
                 const studentAverages = db.students.map(student => {
                     const fullName = `${student.name} ${student.family}`;
                     return {
@@ -1112,7 +1101,6 @@
 
                 studentAverages.sort((a, b) => b.avg - a.avg);
 
-                // تقسیم رتبه‌ای: ۸ نفر اول گروه A، ۸ نفر بعدی گروه B و ...
                 const groups = {};
                 const leaders = {};
 
@@ -1125,7 +1113,6 @@
                     });
                 });
 
-                // نفر اول هر گروه به دلیل مرتب‌سازی نزولی، سرگروه همان گروه است.
                 Object.keys(groups).forEach(groupName => {
                     if (groups[groupName].length > 0) {
                         leaders[groupName] = groups[groupName][0].name;
@@ -1135,7 +1122,6 @@
                 db.groups = groups;
                 db.leaders = leaders;
 
-                // ثبت تصویر کامل گروه‌ها و سرگروه‌ها در تاریخچه همان نوبت.
                 db.groupHistory.push({
                     date: lastQuizDate,
                     type: `گروه‌بندی ${i}`,
@@ -1156,23 +1142,201 @@
             });
         }
 
-        // مرتب‌سازی نمایشی اعضای هر گروه بر اساس نام خانوادگی؛
-        // آرایه اصلی گروه‌ها تغییر نمی‌کند تا جایگاه دانش‌آموزان بین گروه‌ها ثابت بماند.
         function sortMembersByFamilyName(members) {
             const getFamilyName = fullName => {
                 const student = db.students.find(s => `${s.name} ${s.family}` === fullName);
                 if (student && student.family) return student.family.trim();
-                return fullName.trim().split(/\\s+/).slice(1).join(' ');
+                return fullName.trim().split(/\s+/).slice(1).join(' ');
             };
 
             return [...members].sort((a, b) =>
                 getFamilyName(a.name).localeCompare(getFamilyName(b.name), 'fa')
             );
         }
+                // --- ذخیره کوییزهای هر مرحله برای نمایش جزئیات ---
+        // این نسخه جایگزین processGrouping قبلی می‌شود.
+        function processGrouping() {
+            const sortedQuizzes = [...(db.quizzes || [])].sort((a, b) =>
+                getSortedQuizDateValue(a.date).localeCompare(getSortedQuizDateValue(b.date))
+            );
 
+            let equivalentQuizzes = 0;
+            sortedQuizzes.forEach(q => {
+                equivalentQuizzes += Number(q.maxScore) === 10 ? 2 : 1;
+            });
+
+            db.groupHistory = [];
+            db.groups = {};
+            db.leaders = {};
+
+            if (equivalentQuizzes === 0 || !db.students || db.students.length === 0) {
+                saveDB();
+                renderGrouping();
+                return;
+            }
+
+            const numGroupings = Math.floor(equivalentQuizzes / 4);
+            if (numGroupings === 0) {
+                saveDB();
+                renderGrouping();
+                return;
+            }
+
+            let currentQuizIndex = 0;
+
+            for (let i = 1; i <= numGroupings; i++) {
+                const quizzesForGrouping = [];
+                let neededEquivalent = 4;
+                let lastQuizDate = '';
+
+                while (neededEquivalent > 0 && currentQuizIndex < sortedQuizzes.length) {
+                    const q = sortedQuizzes[currentQuizIndex];
+                    const equivalentCount = Number(q.maxScore) === 10 ? 2 : 1;
+
+                    quizzesForGrouping.push(q);
+                    neededEquivalent -= equivalentCount;
+                    lastQuizDate = q.date || '';
+                    currentQuizIndex++;
+                }
+
+                const studentAverages = db.students.map(student => {
+                    const fullName = `${student.name} ${student.family}`;
+                    return {
+                        fullName,
+                        avg: calculateStudentAverage(fullName, quizzesForGrouping)
+                    };
+                });
+
+                studentAverages.sort((a, b) => b.avg - a.avg);
+
+                const groups = {};
+                const leaders = {};
+
+                studentAverages.forEach((student, index) => {
+                    const groupName = getGroupLabel(Math.floor(index / 8));
+                    if (!groups[groupName]) groups[groupName] = [];
+                    groups[groupName].push({
+                        name: student.fullName,
+                        avg: student.avg.toFixed(2)
+                    });
+                });
+
+                Object.keys(groups).forEach(groupName => {
+                    if (groups[groupName].length > 0) {
+                        leaders[groupName] = groups[groupName][0].name;
+                    }
+                });
+
+                db.groups = groups;
+                db.leaders = leaders;
+
+                db.groupHistory.push({
+                    date: lastQuizDate,
+                    type: `گروه‌بندی ${i}`,
+                    groups: JSON.parse(JSON.stringify(groups)),
+                    leaders: JSON.parse(JSON.stringify(leaders)),
+                    // کوییزهای مخصوص همین مرحله ذخیره می‌شوند.
+                    quizzes: JSON.parse(JSON.stringify(quizzesForGrouping))
+                });
+            }
+
+            saveDB();
+            renderGrouping();
+        }
+
+        // --- ابزارهای نمایش جزئیات کوییزها ---
+        window.groupingQuizDetails = [];
+
+        function escapeGroupingHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[char]);
+        }
+
+        function renderGroupMember(member, leader, quizzesForGrouping) {
+            const detailIndex = window.groupingQuizDetails.length;
+
+            window.groupingQuizDetails.push({
+                studentName: member.name,
+                quizzes: quizzesForGrouping || []
+            });
+
+            const isLeader = member.name === leader;
+
+            return `<div class="group-member-wrap" style="border:1px solid var(--border); border-radius:10px; padding:8px; margin-bottom:5px;">
+                <div class="group-member" style="border:0; padding:4px 0;">
+                    <span>${escapeGroupingHtml(member.name)}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''}</span>
+                    <span style="color:var(--text-muted); font-size:12px;">میانگین: ${escapeGroupingHtml(member.avg)} از ۵</span>
+                </div>
+                <button class="btn-sm btn-sm-primary" style="margin-top:7px;" onclick="toggleStudentQuizDetails(this, ${detailIndex})">کوییزها</button>
+                <div class="student-quiz-details" style="display:none; margin-top:10px; padding:10px; background:var(--surface); border-radius:8px;"></div>
+            </div>`;
+        }
+
+        function toggleStudentQuizDetails(button, detailIndex) {
+            const wrapper = button.closest('.group-member-wrap');
+            if (!wrapper) return;
+
+            const panel = wrapper.querySelector('.student-quiz-details');
+            const details = window.groupingQuizDetails[detailIndex];
+            if (!panel || !details) return;
+
+            if (panel.style.display !== 'none') {
+                panel.style.display = 'none';
+                button.innerText = 'کوییزها';
+                return;
+            }
+
+            let html = `<div style="font-weight:bold; margin-bottom:8px;">نمره‌های ${escapeGroupingHtml(details.studentName)}</div>`;
+
+            if (!details.quizzes || details.quizzes.length === 0) {
+                html += `<p style="font-size:13px; color:var(--text-muted);">اطلاعات کوییزهای این مرحله در دسترس نیست.</p>`;
+            } else {
+                details.quizzes.forEach((quiz, index) => {
+                    const record = (quiz.records || []).find(r => r.studentId === details.studentName);
+
+                    let scoreText = 'ثبت نشده';
+
+                    if (record) {
+                        if (record.status === 'غایب') {
+                            scoreText = 'غایب';
+                        } else if (record.score !== null && record.score !== undefined && record.score !== '') {
+                            scoreText = `${escapeGroupingHtml(record.score)} از ${escapeGroupingHtml(quiz.maxScore)}`;
+                        }
+                    }
+
+                    html += `<div style="display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
+                        <span>${index + 1}. ${escapeGroupingHtml(quiz.title || 'کوییز بدون عنوان')}
+                            <small style="display:block; color:var(--text-muted);">${escapeGroupingHtml(quiz.date || 'بدون تاریخ')}</small>
+                        </span>
+                        <strong style="white-space:nowrap;">${scoreText}</strong>
+                    </div>`;
+                });
+
+                html += `<p style="font-size:11px; color:var(--text-muted); margin-top:8px;">کوییز ۱۰ نمره‌ای در محاسبه گروه‌بندی معادل دو کوییز حساب می‌شود، اما اینجا فقط یک بار نمایش داده شده است.</p>`;
+            }
+
+            panel.innerHTML = html;
+            panel.style.display = 'block';
+            button.innerText = 'بستن کوییزها';
+        }
+
+        // --- نمایش گروه‌بندی فعلی ---
         function renderGrouping() {
             const container = document.getElementById('grouping-content');
             if (!container) return;
+
+            window.groupingQuizDetails = [];
+
+            const latestGrouping = (db.groupHistory && db.groupHistory.length)
+                ? db.groupHistory[db.groupHistory.length - 1]
+                : null;
+
+            const currentGroupingQuizzes = latestGrouping?.quizzes || [];
 
             let html = '';
             const groupNames = Object.keys(db.groups || {}).sort((a, b) => {
@@ -1189,17 +1353,13 @@
                     <div style="display:flex; flex-direction:column; gap:5px;">`;
 
                 if (members.length === 0) {
-                    html += `<p style="color: var(--text-muted); font-size: 13px;">اعضایی ثبت نشده.</p>`;
+                    html += `<p style="color:var(--text-muted); font-size:13px;">اعضایی ثبت نشده.</p>`;
                 } else {
-                    // فقط ترتیب نمایش داخل همین گروه الفبایی می‌شود؛ عضویت گروه‌ها تغییر نمی‌کند.
                     sortMembersByFamilyName(members).forEach(member => {
-                        const isLeader = member.name === leader;
-                        html += `<div class="group-member">
-                            <span>${member.name}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''}</span>
-                            <span style="color: var(--text-muted); font-size: 12px;">میانگین: ${member.avg} از ۵</span>
-                        </div>`;
+                        html += renderGroupMember(member, leader, currentGroupingQuizzes);
                     });
                 }
+
                 html += `</div></div>`;
             });
 
@@ -1208,27 +1368,31 @@
                 <div style="display:flex; flex-direction:column; gap:10px;">`;
 
             if (!db.groupHistory || db.groupHistory.length === 0) {
-                html += `<p style="color: var(--text-muted); font-size: 13px;">هنوز تاریخچه‌ای ثبت نشده.</p>`;
+                html += `<p style="color:var(--text-muted); font-size:13px;">هنوز تاریخچه‌ای ثبت نشده.</p>`;
             } else {
                 db.groupHistory.slice().reverse().forEach((record, reverseIndex) => {
                     const actualIndex = db.groupHistory.length - 1 - reverseIndex;
                     html += `<div class="session-row" style="flex-direction:column; align-items:flex-start; gap:5px;">
-                        <span style="font-size:13px; color:var(--text-muted);">تاریخ کوییز: ${record.date || 'نامشخص'}</span>
-                        <span style="font-weight:bold;">${record.type || 'گروه‌بندی'}</span>
+                        <span style="font-size:13px; color:var(--text-muted);">تاریخ کوییز: ${escapeGroupingHtml(record.date || 'نامشخص')}</span>
+                        <span style="font-weight:bold;">${escapeGroupingHtml(record.type || 'گروه‌بندی')}</span>
                         <button class="btn-sm btn-sm-primary" onclick="showGroupingHistoryDetails(${actualIndex})">مشاهده جزئیات</button>
                     </div>`;
                 });
             }
-            html += `</div></div>`;
 
+            html += `</div></div>`;
             container.innerHTML = html;
         }
 
+        // --- نمایش جزئیات گروه‌بندی‌های قبلی ---
         function showGroupingHistoryDetails(index) {
             const record = db.groupHistory[index];
             if (!record) return;
 
-            document.getElementById('ghd-title').innerText = `جزئیات ${record.type || 'گروه‌بندی'} - تاریخ کوییز: ${record.date || 'نامشخص'}`;
+            window.groupingQuizDetails = [];
+
+            document.getElementById('ghd-title').innerText =
+                `جزئیات ${record.type || 'گروه‌بندی'} - تاریخ کوییز: ${record.date || 'نامشخص'}`;
 
             let html = '';
             const groupNames = Object.keys(record.groups || {}).sort((a, b) => {
@@ -1247,62 +1411,86 @@
                     <div style="display:flex; flex-direction:column; gap:5px;">`;
 
                 if (members.length === 0) {
-                    html += `<p style="color: var(--text-muted); font-size: 13px;">اعضایی ثبت نشده.</p>`;
+                    html += `<p style="color:var(--text-muted); font-size:13px;">اعضایی ثبت نشده.</p>`;
                 } else {
                     sortMembersByFamilyName(members).forEach(member => {
-                        const isLeader = member.name === leader;
-                        html += `<div class="group-member">
-                            <span>${member.name}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''}</span>
-                            <span style="color: var(--text-muted); font-size: 12px;">میانگین: ${member.avg} از ۵</span>
-                        </div>`;
+                        html += renderGroupMember(member, leader, record.quizzes || []);
                     });
                 }
+
                 html += `</div></div>`;
             });
 
             document.getElementById('ghd-content').innerHTML = html;
             goToPage('grouping-history-details');
         }
-
-        // مدیریت دیتابیس
+                // مدیریت دیتابیس
         function downloadBackup() {
             const dataStr = JSON.stringify(db, null, 2);
             const blob = new Blob([dataStr], { type: "application/json" });
             const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = `data.json`;
-            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `data.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
         }
+
         function restoreBackup(event) {
-            const file = event.target.files[0]; if (!file) return;
+            const file = event.target.files[0];
+            if (!file) return;
+
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
                     const imported = JSON.parse(e.target.result);
-                    if (imported.students) { db = imported; saveDB(); renderAll(); alert('بازیابی شد!'); }
-                } catch (err) { alert('خطا!'); }
+                    if (imported.students) {
+                        db = imported;
+                        saveDB();
+                        renderAll();
+                        alert('بازیابی شد!');
+                    }
+                } catch (err) {
+                    alert('خطا!');
+                }
             };
-            reader.readAsText(file); event.target.value = '';
+            reader.readAsText(file);
+            event.target.value = '';
         }
 
         // تابع حذف کل دیتابیس (شروع مجدد)
         function resetDatabase() {
             if (confirm('🚨 هشدار! آیا مطمئن هستید که می‌خواهید تمام اطلاعات را برای همیشه پاک کنید؟\n\nتوصیه می‌شود قبل از این کار یک بار خروجی بگیرید.')) {
                 if (confirm('آیا کاملاً مطمئن هستید؟ این عملیات غیرقابل بازگشت است!')) {
-                    db = { 
-                        students: [], homeworks: [], attendance: [], quizzes: [], discipline: [], rewards: [],
+                    db = {
+                        students: [],
+                        homeworks: [],
+                        attendance: [],
+                        quizzes: [],
+                        discipline: [],
+                        rewards: [],
                         groups: {},
                         leaders: {},
                         groupHistory: []
                     };
-                    saveDB(); renderAll();
+
+                    saveDB();
+                    renderAll();
                     alert('✅ تمام اطلاعات با موفقیت پاک شد. می‌توانید از دیتای جدید استفاده کنید.');
                 }
             }
         }
 
         function renderAll() {
-            renderStudents(); renderHomeworks(); renderAttendances(); renderQuizzes();
-            renderDiscipline(); renderRewards(); updateSelects(); 
+            renderStudents();
+            renderHomeworks();
+            renderAttendances();
+            renderQuizzes();
+            renderDiscipline();
+            renderRewards();
+            updateSelects();
+
             // گروه‌بندی رو خودکار محاسبه و نمایش بده
             processGrouping();
         }
