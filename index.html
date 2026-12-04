@@ -564,6 +564,19 @@
             });
         }
 
+        function toggleStudentPanelPasswordVisibility() {
+            const input = document.getElementById('student-panel-password');
+            const button = document.getElementById('student-panel-password-toggle');
+            if (!input || !button) return;
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            button.innerHTML = show
+                ? '<i class="fa-solid fa-eye-slash" aria-hidden="true"></i>'
+                : '<i class="fa-solid fa-eye" aria-hidden="true"></i>';
+            button.setAttribute('aria-label', show ? 'مخفی کردن رمز' : 'نمایش رمز');
+            button.setAttribute('title', show ? 'مخفی کردن رمز' : 'نمایش رمز');
+        }
+
         async function hashStudentPanelPassword(password) {
             const bytes = new TextEncoder().encode(String(password));
             const digest = await crypto.subtle.digest('SHA-256', bytes);
@@ -635,7 +648,15 @@
             html += `<div class="profile-section">
                 <h3><i class="fa-solid fa-key"></i> رمز شخصی پنل دانش‌آموز</h3>
                 <p style="color:var(--text-muted);font-size:13px;margin-bottom:12px;">وضعیت رمز: <strong style="color:${hasPanelPassword ? 'var(--success)' : 'var(--warning)'};">${hasPanelPassword ? 'تنظیم شده' : 'هنوز تنظیم نشده'}</strong></p>
-                <div class="input-group"><label>رمز جدید</label><input type="password" id="student-panel-password" placeholder="رمز جدید را وارد کنید" autocomplete="new-password"></div>
+                <div class="input-group">
+                    <label>رمز جدید</label>
+                    <div class="student-password-wrap" style="display:flex;align-items:center;gap:8px;position:relative;">
+                        <input type="password" id="student-panel-password" placeholder="رمز جدید را وارد کنید" autocomplete="new-password" style="flex:1;min-width:0;padding-left:52px;">
+                        <button type="button" id="student-panel-password-toggle" onclick="toggleStudentPanelPasswordVisibility()" aria-label="نمایش رمز" title="نمایش رمز" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:8px;background:transparent;color:var(--text-muted);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;">
+                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
                 <button class="btn-submit" onclick="saveStudentPanelPassword('${fullName}')"><i class="fa-solid fa-save"></i> ثبت / تغییر رمز</button>
                 ${hasPanelPassword ? `<button class="btn-del" style="margin-top:8px;" onclick="clearStudentPanelPassword('${fullName}')">حذف رمز ورود</button>` : ''}
             </div>`;
