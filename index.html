@@ -207,7 +207,7 @@
                     <div class="menu-icon" style="color: #eab308; background-color: rgba(234, 179, 8, 0.15);"><i class="fa-solid fa-star"></i></div>
                     <div class="menu-text"><h3>نمرات تشویقی</h3><p>ثبت امتیاز مثبت</p></div>
                 </div>
-                <!-- کارت جدید گروه‌بندی -->
+                <!-- کارت گروه‌بندی -->
                 <div class="menu-card" onclick="goToPage('grouping')">
                     <div class="menu-icon" style="color: #ec4899; background-color: rgba(236, 72, 153, 0.15);"><i class="fa-solid fa-layer-group"></i></div>
                     <div class="menu-text"><h3>گروه‌بندی</h3><p>مشاهده گروه‌ها و تاریخچه</p></div>
@@ -473,8 +473,8 @@
         if (!db || !db.students || !Array.isArray(db.students)) {
             db = { 
                 students: [], homeworks: [], attendance: [], quizzes: [], discipline: [], rewards: [],
-                quizCounter: 0, leaderCounter: 0,
                 groups: { A: [], B: [], C: [], D: [] },
+                leaders: {},
                 groupHistory: []
             };
         }
@@ -483,9 +483,8 @@
         if(!db.quizzes) db.quizzes = [];
         if(!db.discipline) db.discipline = [];
         if(!db.rewards) db.rewards = [];
-        if(db.quizCounter === undefined) db.quizCounter = 0;
-        if(db.leaderCounter === undefined) db.leaderCounter = 0;
         if(!db.groups) db.groups = { A: [], B: [], C: [], D: [] };
+        if(!db.leaders) db.leaders = {};
         if(!db.groupHistory) db.groupHistory = [];
 
         function saveDB() { localStorage.setItem('schoolDB', JSON.stringify(db)); }
@@ -783,7 +782,7 @@
             document.getElementById('ad-details-content').innerHTML = html; goToPage('attendance-details');
         }
 
-        // 4. کوییزها (با قابلیت گروه‌بندی خودکار)
+        // 4. کوییزها
         let editQuizId = null;
         function renderQuizzes() {
             const container = document.getElementById('quiz-list-container'); container.innerHTML = '';
@@ -864,7 +863,7 @@
             renderQuizzes();
             goToPage('quizzes');
 
-            // 👇 اینجا سیستم گروه‌بندی خودکار فراخوانی میشه 👇
+            // فراخوانی سیستم گروه‌بندی
             processGrouping();
         }
         function showQuizDetails(quizId) {
@@ -976,71 +975,83 @@
             });
         }
 
-        // --- منطق گروه‌بندی خودکار ---
+        // --- منطق گروه‌بندی خودکار (نسخه جدید) ---
         function processGrouping() {
-            db.quizCounter = (db.quizCounter || 0) + 1;
-            db.leaderCounter = (db.leaderCounter || 0) + 1;
+            // ۱. کوییزها رو بر اساس تاریخ (اعداد فارسی) مرتب می‌کنیم
+            const sortedQuizzes = [...db.quizzes].sort((a, b) => {
+                const dateA = a.date.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+                const dateB = b.date.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+                return dateA.localeCompare(dateB);
+            });
 
-            if (db.quizCounter >= 4) {
-                performGrouping();
-                db.quizCounter = 0;
-                db.leaderCounter = 0;
-            } else if (db.leaderCounter >= 2) {
-                updateLeaders();
-                db.leaderCounter = 0;
+            // ۲. تعداد کوییزهای ثبت شده رو پیدا می‌کنیم
+            const totalQuizzes = sortedQuizzes.length;
+            if (totalQuizzes === 0) return;
+
+            // ۳. تعداد گروه‌بندی‌هایی که باید انجام بشه رو حساب می‌کنیم
+            const numGroupings = Math.floor(totalQuizzes / 4);
+            if (numGroupings === 0) return;
+
+            // ۴. تاریخچه رو پاک می‌کنیم تا از اول بسازیم
+            db.groupHistory = [];
+
+            // ۵. برای هر گروه‌بندی، میانگین ۴ کوییز رو حساب می‌کنیم
+            for (let i = 1; i <= numGroupings; i++) {
+                const startIdx = (i - 1) * 4;
+                const endIdx = i * 4;
+                const quizzesForGrouping = sortedQuizzes.slice(startIdx, endIdx);
+                
+                // میانگین وزنی (با در نظر گرفتن maxScore و غیبت)
+                const studentAverages = db.students.map(s => {
+                    const fullName = `${s.name} ${s.family}`;
+                    let totalPercent = 0, count = 0;
+                    quizzesForGrouping.forEach(q => {
+                        const rec = q.records.find(r => r.studentId === fullName);
+                        if (rec && rec.status !== 'غایب' && rec.score !== null) {
+                            totalPercent += (rec.score / q.maxScore) * 100;
+                            count++;
+                        }
+                    });
+                    return { fullName, avg: count > 0 ? totalPercent / count : 0 };
+                });
+
+                studentAverages.sort((a, b) => b.avg - a.avg);
+
+                const groups = { A: [], B: [], C: [], D: [] };
+                const groupNames = ['A', 'B', 'C', 'D'];
+                studentAverages.forEach((student, index) => {
+                    groups[groupNames[index % 4]].push(student.fullName);
+                });
+
+                db.groups = groups;
+                
+                // ثبت در تاریخچه
+                const lastQuizDate = quizzesForGrouping[3].date;
+                db.groupHistory.push({
+                    date: lastQuizDate,
+                    type: `گروه‌بندی ${i} (بر اساس کوییزهای ${startIdx + 1} تا ${endIdx})`,
+                    groups: JSON.parse(JSON.stringify(groups))
+                });
             }
+
+            // ۶. آپدیت سرگروه‌ها
+            updateLeaders();
             saveDB();
             renderGrouping();
-        }
-
-        function performGrouping() {
-            if (db.students.length === 0 || db.quizzes.length === 0) return;
-            
-            const lastFourQuizzes = db.quizzes.slice(-4);
-            const studentAverages = db.students.map(s => {
-                const fullName = `${s.name} ${s.family}`;
-                let totalScore = 0, count = 0;
-                lastFourQuizzes.forEach(q => {
-                    const rec = q.records.find(r => r.studentId === fullName);
-                    if (rec && rec.status !== 'غایب' && rec.score !== null) {
-                        totalScore += rec.score;
-                        count++;
-                    }
-                });
-                return { fullName, avg: count > 0 ? totalScore / count : 0 };
-            });
-
-            studentAverages.sort((a, b) => b.avg - a.avg);
-
-            const groups = { A: [], B: [], C: [], D: [] };
-            const groupNames = ['A', 'B', 'C', 'D'];
-            studentAverages.forEach((student, index) => {
-                const groupIndex = index % 4;
-                groups[groupNames[groupIndex]].push(student.fullName);
-            });
-
-            db.groups = groups;
-            db.groupHistory.push({
-                date: new Date().toLocaleDateString('fa-IR') + ' - ' + new Date().toLocaleTimeString('fa-IR', {hour: '2-digit', minute:'2-digit'}),
-                type: 'گروه‌بندی کامل',
-                groups: JSON.parse(JSON.stringify(groups))
-            });
-
-            updateLeaders();
         }
 
         function updateLeaders() {
             const lastFourQuizzes = db.quizzes.slice(-4);
             const getAverage = (fullName) => {
-                let totalScore = 0, count = 0;
+                let totalPercent = 0, count = 0;
                 lastFourQuizzes.forEach(q => {
                     const rec = q.records.find(r => r.studentId === fullName);
                     if (rec && rec.status !== 'غایب' && rec.score !== null) {
-                        totalScore += rec.score;
+                        totalPercent += (rec.score / q.maxScore) * 100;
                         count++;
                     }
                 });
-                return count > 0 ? totalScore / count : 0;
+                return count > 0 ? totalPercent / count : 0;
             };
 
             const groupNames = ['A', 'B', 'C', 'D'];
@@ -1099,7 +1110,7 @@
             } else {
                 [...db.groupHistory].reverse().forEach(record => {
                     html += `<div class="session-row" style="flex-direction:column; align-items:flex-start; gap:5px;">
-                        <span style="font-size:13px; color:var(--text-muted);">${record.date}</span>
+                        <span style="font-size:13px; color:var(--text-muted);">تاریخ کوییز: ${record.date}</span>
                         <span style="font-weight:bold;">${record.type}</span>
                     </div>`;
                 });
@@ -1135,8 +1146,8 @@
                 if (confirm('آیا کاملاً مطمئن هستید؟ این عملیات غیرقابل بازگشت است!')) {
                     db = { 
                         students: [], homeworks: [], attendance: [], quizzes: [], discipline: [], rewards: [],
-                        quizCounter: 0, leaderCounter: 0,
                         groups: { A: [], B: [], C: [], D: [] },
+                        leaders: {},
                         groupHistory: []
                     };
                     saveDB(); renderAll();
@@ -1147,7 +1158,9 @@
 
         function renderAll() {
             renderStudents(); renderHomeworks(); renderAttendances(); renderQuizzes();
-            renderDiscipline(); renderRewards(); updateSelects(); renderGrouping();
+            renderDiscipline(); renderRewards(); updateSelects(); 
+            // گروه‌بندی رو خودکار محاسبه و نمایش بده
+            processGrouping();
         }
     </script>
 </body>
