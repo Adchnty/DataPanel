@@ -153,6 +153,13 @@
             opacity: 0.7;
             margin-top: 5px;
         }
+
+        /* استایل گروه‌بندی */
+        .group-section { background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; }
+        .group-header { font-size: 18px; font-weight: bold; color: var(--primary); margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .group-member { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .group-member:last-child { border-bottom: none; }
+        .leader-badge { color: var(--primary); font-weight: bold; font-size: 12px; background: rgba(59, 130, 246, 0.1); padding: 4px 8px; border-radius: 4px; }
     </style>
 </head>
 <body>
@@ -199,6 +206,11 @@
                 <div class="menu-card" onclick="goToPage('rewards')">
                     <div class="menu-icon" style="color: #eab308; background-color: rgba(234, 179, 8, 0.15);"><i class="fa-solid fa-star"></i></div>
                     <div class="menu-text"><h3>نمرات تشویقی</h3><p>ثبت امتیاز مثبت</p></div>
+                </div>
+                <!-- کارت جدید گروه‌بندی -->
+                <div class="menu-card" onclick="goToPage('grouping')">
+                    <div class="menu-icon" style="color: #ec4899; background-color: rgba(236, 72, 153, 0.15);"><i class="fa-solid fa-layer-group"></i></div>
+                    <div class="menu-text"><h3>گروه‌بندی</h3><p>مشاهده گروه‌ها و تاریخچه</p></div>
                 </div>
             </div>
 
@@ -415,6 +427,15 @@
             </div>
         </div>
 
+        <!-- صفحه گروه‌بندی -->
+        <div id="page-grouping" class="page">
+            <div class="page-header">
+                <h2 class="page-title">گروه‌بندی خودکار</h2>
+                <button class="btn-back" onclick="goToPage('menu')"><i class="fa-solid fa-arrow-right"></i> بازگشت</button>
+            </div>
+            <div id="grouping-content"></div>
+        </div>
+
         <!-- فوتر -->
         <div class="footer">
             <span>ساخته شده توسط:</span>
@@ -450,13 +471,22 @@
         let db;
         try { db = JSON.parse(localStorage.getItem('schoolDB')); } catch (e) { db = null; }
         if (!db || !db.students || !Array.isArray(db.students)) {
-            db = { students: [], homeworks: [], attendance: [], quizzes: [], discipline: [], rewards: [] };
+            db = { 
+                students: [], homeworks: [], attendance: [], quizzes: [], discipline: [], rewards: [],
+                quizCounter: 0, leaderCounter: 0,
+                groups: { A: [], B: [], C: [], D: [] },
+                groupHistory: []
+            };
         }
         if(!db.homeworks) db.homeworks = [];
         if(!db.attendance) db.attendance = [];
         if(!db.quizzes) db.quizzes = [];
         if(!db.discipline) db.discipline = [];
         if(!db.rewards) db.rewards = [];
+        if(db.quizCounter === undefined) db.quizCounter = 0;
+        if(db.leaderCounter === undefined) db.leaderCounter = 0;
+        if(!db.groups) db.groups = { A: [], B: [], C: [], D: [] };
+        if(!db.groupHistory) db.groupHistory = [];
 
         function saveDB() { localStorage.setItem('schoolDB', JSON.stringify(db)); }
 
@@ -753,7 +783,7 @@
             document.getElementById('ad-details-content').innerHTML = html; goToPage('attendance-details');
         }
 
-        // 4. کوییزها
+        // 4. کوییزها (با قابلیت گروه‌بندی خودکار)
         let editQuizId = null;
         function renderQuizzes() {
             const container = document.getElementById('quiz-list-container'); container.innerHTML = '';
@@ -828,7 +858,14 @@
                 db.quizzes.push({ id: Date.now(), title, maxScore: Number(maxScore), date, records });
             }
 
-            saveDB(); nq_absent_students = {}; editQuizId = null; renderQuizzes(); goToPage('quizzes');
+            saveDB();
+            nq_absent_students = {};
+            editQuizId = null;
+            renderQuizzes();
+            goToPage('quizzes');
+
+            // 👇 اینجا سیستم گروه‌بندی خودکار فراخوانی میشه 👇
+            processGrouping();
         }
         function showQuizDetails(quizId) {
             const quiz = db.quizzes.find(q => q.id === quizId); if(!quiz) return;
@@ -939,6 +976,139 @@
             });
         }
 
+        // --- منطق گروه‌بندی خودکار ---
+        function processGrouping() {
+            db.quizCounter = (db.quizCounter || 0) + 1;
+            db.leaderCounter = (db.leaderCounter || 0) + 1;
+
+            if (db.quizCounter >= 4) {
+                performGrouping();
+                db.quizCounter = 0;
+                db.leaderCounter = 0;
+            } else if (db.leaderCounter >= 2) {
+                updateLeaders();
+                db.leaderCounter = 0;
+            }
+            saveDB();
+            renderGrouping();
+        }
+
+        function performGrouping() {
+            if (db.students.length === 0 || db.quizzes.length === 0) return;
+            
+            const lastFourQuizzes = db.quizzes.slice(-4);
+            const studentAverages = db.students.map(s => {
+                const fullName = `${s.name} ${s.family}`;
+                let totalScore = 0, count = 0;
+                lastFourQuizzes.forEach(q => {
+                    const rec = q.records.find(r => r.studentId === fullName);
+                    if (rec && rec.status !== 'غایب' && rec.score !== null) {
+                        totalScore += rec.score;
+                        count++;
+                    }
+                });
+                return { fullName, avg: count > 0 ? totalScore / count : 0 };
+            });
+
+            studentAverages.sort((a, b) => b.avg - a.avg);
+
+            const groups = { A: [], B: [], C: [], D: [] };
+            const groupNames = ['A', 'B', 'C', 'D'];
+            studentAverages.forEach((student, index) => {
+                const groupIndex = index % 4;
+                groups[groupNames[groupIndex]].push(student.fullName);
+            });
+
+            db.groups = groups;
+            db.groupHistory.push({
+                date: new Date().toLocaleDateString('fa-IR') + ' - ' + new Date().toLocaleTimeString('fa-IR', {hour: '2-digit', minute:'2-digit'}),
+                type: 'گروه‌بندی کامل',
+                groups: JSON.parse(JSON.stringify(groups))
+            });
+
+            updateLeaders();
+        }
+
+        function updateLeaders() {
+            const lastFourQuizzes = db.quizzes.slice(-4);
+            const getAverage = (fullName) => {
+                let totalScore = 0, count = 0;
+                lastFourQuizzes.forEach(q => {
+                    const rec = q.records.find(r => r.studentId === fullName);
+                    if (rec && rec.status !== 'غایب' && rec.score !== null) {
+                        totalScore += rec.score;
+                        count++;
+                    }
+                });
+                return count > 0 ? totalScore / count : 0;
+            };
+
+            const groupNames = ['A', 'B', 'C', 'D'];
+            groupNames.forEach(gName => {
+                if (db.groups[gName] && db.groups[gName].length > 0) {
+                    let leader = db.groups[gName][0];
+                    let maxAvg = getAverage(leader);
+                    db.groups[gName].forEach(member => {
+                        const avg = getAverage(member);
+                        if (avg > maxAvg) {
+                            maxAvg = avg;
+                            leader = member;
+                        }
+                    });
+                    db.leaders = db.leaders || {};
+                    db.leaders[gName] = leader;
+                }
+            });
+        }
+
+        function renderGrouping() {
+            const container = document.getElementById('grouping-content');
+            if (!container) return;
+
+            let html = '';
+            const groupNames = ['A', 'B', 'C', 'D'];
+            
+            groupNames.forEach(gName => {
+                const members = db.groups[gName] || [];
+                const leader = (db.leaders && db.leaders[gName]) ? db.leaders[gName] : '';
+                
+                html += `<div class="group-section">
+                    <div class="group-header">گروه ${gName}</div>
+                    <div style="display:flex; flex-direction:column; gap:5px;">`;
+                
+                if (members.length === 0) {
+                    html += `<p style="color: var(--text-muted); font-size: 13px;">اعضایی ثبت نشده.</p>`;
+                } else {
+                    members.sort((a,b) => a.localeCompare(b, 'fa')).forEach(member => {
+                        const isLeader = (member === leader);
+                        html += `<div class="group-member">
+                            <span>${member}</span>
+                            ${isLeader ? '<span class="leader-badge">سرگروه</span>' : ''}
+                        </div>`;
+                    });
+                }
+                html += `</div></div>`;
+            });
+
+            html += `<div class="group-section">
+                <div class="group-header">تاریخچه گروه‌بندی</div>
+                <div style="display:flex; flex-direction:column; gap:10px;">`;
+            
+            if (db.groupHistory.length === 0) {
+                html += `<p style="color: var(--text-muted); font-size: 13px;">هنوز تاریخچه‌ای ثبت نشده.</p>`;
+            } else {
+                [...db.groupHistory].reverse().forEach(record => {
+                    html += `<div class="session-row" style="flex-direction:column; align-items:flex-start; gap:5px;">
+                        <span style="font-size:13px; color:var(--text-muted);">${record.date}</span>
+                        <span style="font-weight:bold;">${record.type}</span>
+                    </div>`;
+                });
+            }
+            html += `</div></div>`;
+
+            container.innerHTML = html;
+        }
+
         // مدیریت دیتابیس
         function downloadBackup() {
             const dataStr = JSON.stringify(db, null, 2);
@@ -963,7 +1133,12 @@
         function resetDatabase() {
             if (confirm('🚨 هشدار! آیا مطمئن هستید که می‌خواهید تمام اطلاعات را برای همیشه پاک کنید؟\n\nتوصیه می‌شود قبل از این کار یک بار خروجی بگیرید.')) {
                 if (confirm('آیا کاملاً مطمئن هستید؟ این عملیات غیرقابل بازگشت است!')) {
-                    db = { students: [], homeworks: [], attendance: [], quizzes: [], discipline: [], rewards: [] };
+                    db = { 
+                        students: [], homeworks: [], attendance: [], quizzes: [], discipline: [], rewards: [],
+                        quizCounter: 0, leaderCounter: 0,
+                        groups: { A: [], B: [], C: [], D: [] },
+                        groupHistory: []
+                    };
                     saveDB(); renderAll();
                     alert('✅ تمام اطلاعات با موفقیت پاک شد. می‌توانید از دیتای جدید استفاده کنید.');
                 }
@@ -972,7 +1147,7 @@
 
         function renderAll() {
             renderStudents(); renderHomeworks(); renderAttendances(); renderQuizzes();
-            renderDiscipline(); renderRewards(); updateSelects();
+            renderDiscipline(); renderRewards(); updateSelects(); renderGrouping();
         }
     </script>
 </body>
