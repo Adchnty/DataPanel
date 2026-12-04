@@ -1121,7 +1121,7 @@
                     if (!groups[groupName]) groups[groupName] = [];
                     groups[groupName].push({
                         name: student.fullName,
-                        avg: student.avg.toFixed(1)
+                        avg: student.avg.toFixed(2)
                     });
                 });
 
@@ -1156,6 +1156,20 @@
             });
         }
 
+        // مرتب‌سازی نمایشی اعضای هر گروه بر اساس نام خانوادگی؛
+        // آرایه اصلی گروه‌ها تغییر نمی‌کند تا جایگاه دانش‌آموزان بین گروه‌ها ثابت بماند.
+        function sortMembersByFamilyName(members) {
+            const getFamilyName = fullName => {
+                const student = db.students.find(s => `${s.name} ${s.family}` === fullName);
+                if (student && student.family) return student.family.trim();
+                return fullName.trim().split(/\\s+/).slice(1).join(' ');
+            };
+
+            return [...members].sort((a, b) =>
+                getFamilyName(a.name).localeCompare(getFamilyName(b.name), 'fa')
+            );
+        }
+
         function renderGrouping() {
             const container = document.getElementById('grouping-content');
             if (!container) return;
@@ -1177,8 +1191,8 @@
                 if (members.length === 0) {
                     html += `<p style="color: var(--text-muted); font-size: 13px;">اعضایی ثبت نشده.</p>`;
                 } else {
-                    // ترتیب رتبه‌ای حفظ می‌شود؛ اعضا دیگر الفبایی مرتب نمی‌شوند.
-                    members.forEach(member => {
+                    // فقط ترتیب نمایش داخل همین گروه الفبایی می‌شود؛ عضویت گروه‌ها تغییر نمی‌کند.
+                    sortMembersByFamilyName(members).forEach(member => {
                         const isLeader = member.name === leader;
                         html += `<div class="group-member">
                             <span>${member.name}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''}</span>
@@ -1235,7 +1249,7 @@
                 if (members.length === 0) {
                     html += `<p style="color: var(--text-muted); font-size: 13px;">اعضایی ثبت نشده.</p>`;
                 } else {
-                    members.forEach(member => {
+                    sortMembersByFamilyName(members).forEach(member => {
                         const isLeader = member.name === leader;
                         html += `<div class="group-member">
                             <span>${member.name}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''}</span>
